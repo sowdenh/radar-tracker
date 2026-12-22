@@ -49,3 +49,20 @@ def demo_targets(steps=120, dt=1.0):
         "One turn": fly((8_000, -20_000), (180, 60), one_turn, dt),
         "Weaving": fly((-22_000, -14_000), (150, 100), weave, dt),
     }
+
+
+def busy_sky(steps=120, dt=1.0):
+    """The three demo aircraft, plus two whose paths cross halfway through.
+
+    The crossing pair reach the same point at the same moment, which is the
+    hardest case for deciding which reading belongs to which aircraft.
+    """
+    straight = np.zeros(steps)
+    meeting_point = np.array([10_000, 10_000])
+    half = steps * dt / 2
+
+    sky = demo_targets(steps, dt)
+    for name, velocity in {"Crossing A": (200, 0), "Crossing B": (170, 100)}.items():
+        start = meeting_point - np.array(velocity) * half
+        sky[name] = fly(start, velocity, straight, dt)
+    return sky

@@ -16,6 +16,8 @@ class Radar:
     range_sigma: float = 50.0  # metres
     bearing_sigma: float = np.radians(0.3)  # radians
     detection_probability: float = 0.9
+    false_alarms: float = 10.0  # average number per scan
+    max_range: float = 40_000.0  # metres; false alarms appear anywhere inside
 
     def observe(self, path, rng):
         """Return one [range, bearing] row per path row; NaN means missed.
@@ -29,6 +31,24 @@ class Radar:
         readings = np.column_stack([ranges, bearings])
         readings[rng.random(n) >= self.detection_probability] = np.nan
         return readings
+
+    def scan(self, paths, rng):
+        """Return what the radar reports at each step, without any labels.
+
+        Each scan is an array of [range, bearing] rows, mixing real readings
+        with false alarms in random order. Nothing says which is which.
+        """
+        observed = np.stack([self.observe(path, rng) for path in paths], axis=1)
+        scans = []
+        for readings in observed:
+            real = readings[~np.isnan(readings[:, 0])]
+            count = rng.poisson(self.false_alarms)
+            # The square root spreads points evenly over the area of a circle.
+            ranges = self.max_range * np.sqrt(rng.random(count))
+            bearings = rng.uniform(-np.pi, np.pi, count)
+            false = np.column_stack([ranges, bearings])
+            scans.append(rng.permutation(np.vstack([real, false])))
+        return scans
 
     def to_xy(self, reading):
         """Convert one reading to an x, y position and its 2x2 covariance.
